@@ -1,0 +1,43 @@
+{
+  "name": "big-screen-timer",
+  "productName": "Big Screen Timer",
+  "version": "2.0.0",
+  "description": "A multi-display timer app for churches and events",
+  "main": "src/main.js",
+  "author": "Oladapo04",
+  "license": "MIT",
+  "private": true,
+  "repository": "github:Oladapo04/My-Church-Timer",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "smoke": "electron . --smoke-test",
+    "dist": "electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "com.electron.big-screen-timer",
+    "files": [
+      "src/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "zip"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "guid": "ae2a9554-b31d-5434-bcb7-a901b9d6da96",
+      "artifactName": "Big.Screen.Timer.Setup.${version}.${ext}"
+    }
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

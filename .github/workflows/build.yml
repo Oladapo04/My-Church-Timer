@@ -1,0 +1,38 @@
+name: Windows build
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run dist
+      - name: Start the built app and check that it counts down
+        shell: pwsh
+        run: |
+          $p = Start-Process "dist/win-unpacked/Big Screen Timer.exe" "--smoke-test" -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "The app did not finish its check" }
+          if ($p.ExitCode -ne 0) { throw "The app failed its check ($($p.ExitCode))" }
+          "Start-up check passed"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Big-Screen-Timer-installer
+          path: dist/*.exe
+          if-no-files-found: error
