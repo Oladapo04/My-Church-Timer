@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Big Screen Timer Display</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    display: grid;
+    grid-template-rows: 14vh 1fr 24vh;
+    background: var(--background, #000);
+    color: var(--text, #fff);
+    font-family: "Segoe UI", system-ui, Roboto, Arial, sans-serif;
+    text-align: center;
+    cursor: none;
+    user-select: none;
+  }
+  #top { align-self: end; font-size: min(5vw, 8vh); font-weight: 600; white-space: nowrap; }
+  #middle { display: grid; place-items: center; min-width: 0; min-height: 0; }
+  #time { font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+  .amber { color: var(--amber, #ffb000); }
+  .red { color: var(--red, #f00); }
+  #message { display: grid; place-items: center; padding: 0 4vw 3vh; font-weight: 800; line-height: 1.1; font-size: min(7vw, 10vh); overflow-wrap: anywhere; }
+  #message.long { font-size: min(4.5vw, 7vh); }
+  #logo { position: fixed; max-width: min(18vw, 220px); max-height: 16vh; }
+  #logo.top-left { top: 18px; left: 18px; }
+  #logo.top-right { top: 18px; right: 18px; }
+  #logo.bottom-left { bottom: 18px; left: 18px; }
+  #logo.bottom-right { bottom: 18px; right: 18px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <img id="logo" alt="" hidden>
+  <div id="top"></div>
+  <div id="middle"><div id="time"></div></div>
+  <div id="message"></div>
+  <script src="view.js"></script>
+  <script src="display.js"></script>
+</body>
+</html>
