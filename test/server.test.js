@@ -84,6 +84,8 @@ test("a phone with the PIN runs the timer but not the app", async t => {
   await c.cmd({ cmd: "start" });
   await c.cmd({ cmd: "message", text: " Wrap  up " });
   await c.cmd({ cmd: "exit_app" });
+  server.on("full_screen", () => { closed = true; });
+  await c.cmd({ cmd: "full_screen", on: false });
   await c.cmd({ cmd: "setting", key: "textColour", value: "#123456" });
   assert.equal(server.timer.running, true);
   assert.equal(c.state.message, "Wrap up");

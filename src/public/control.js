@@ -97,6 +97,8 @@ function render(next) {
   if (!local) return;
 
   $("displayClosed").hidden = state.displayOpen;
+  $("fullScreen").disabled = !state.displayOpen;
+  $("fullScreen").textContent = state.displayFull ? "Leave full screen" : "Full screen";
   fill("timezone", state.timezone);
   fill("corner", look.corner);
   fill("textColour", look.text);
@@ -148,6 +150,7 @@ on("untilForm", "submit", () => send({ cmd: "until", time: $("untilTime").value,
 
 on("phoneOn", "change", () => send({ cmd: "phone", on: $("phoneOn").checked }));
 on("newPin", "click", () => send({ cmd: "new_pin" }));
+on("fullScreen", "click", () => state && send({ cmd: "full_screen", on: !state.displayFull }));
 on("openDisplay", "click", () => send({ cmd: "open_display" }));
 on("moveDisplay", "click", () => send({ cmd: "open_display" }));
 on("removeLogo", "click", () => send({ cmd: "remove_logo" }));

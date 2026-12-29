@@ -1,22 +1,17 @@
-Version 2 is a large update to Big Screen Timer, the countdown timer and clock for churches and events.
+Version 2.0.1 makes the big screen open full screen every time again, as it did in version 1.
+
+**Fixed**
+- The timer now fills the screen even when Windows reports only one, such as when a projector is set to Duplicate.
 
 **New**
-- **Phone control.** Run the timer from a phone on the same Wi-Fi, using a PIN or a code to scan. It is off until you switch it on.
-- **Overtime.** After zero, the time counts up in red. You can switch this off.
-- **Messages to the speaker**, such as "Wrap up", shown under the time.
-- **Your own logo and colours.**
-- **Count down to a time of day**, such as "Service starts at 10:00".
+- A **Full screen** button in the control window. With only one screen, Esc on the timer also returns it to a window.
 
-**Better**
-- Settings are remembered, and the screen stays awake.
-- Showing the clock no longer pauses the countdown.
-- Nobody on your network can change the timer without the PIN.
-- Several faults that could freeze the screens or stop the app are fixed.
+**Tip:** press Windows key + P and choose **Extend** to keep the controls on your own screen and the timer on the projector.
 
 **Install**
-- **Most people:** download `Big.Screen.Timer.Setup.2.0.0.exe` and run it. It replaces version 1.
+- **Most people:** download `Big.Screen.Timer.Setup.2.0.1.exe` and run it. It replaces older versions and keeps your version 2 settings.
 - **Without installing:** download the `.zip`, unzip it and open "Big Screen Timer".
 
-Windows may show a warning because the app is not signed. No logo is built in now, so add yours under "Logo and colours".
+Windows may show a warning because the app is not signed. Needs 64-bit Windows 10 or later.
 
-Needs 64-bit Windows 10 or later.
+New in version 2: phone control, overtime, messages to the speaker, your own logo and colours, and counting down to a time of day. See the [version 2.0.0 notes](https://github.com/Oladapo04/My-Church-Timer/releases/tag/v2.0.0).

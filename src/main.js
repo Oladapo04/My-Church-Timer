@@ -31,14 +31,21 @@ function secondDisplay() {
 }
 
 function openDisplay() {
-  const target = secondDisplay();
+  const second = secondDisplay();
+  const { bounds } = second || screen.getPrimaryDisplay();
   const old = displayWindow;
   displayWindow = null;
   if (old && !old.isDestroyed()) old.destroy();
 
-  // With one screen, use a normal window so it does not cover the controls.
+  // Always full screen. The smaller size is what it returns to when full screen is left.
+  const width = Math.round(bounds.width * 0.6);
+  const height = Math.round(bounds.height * 0.6);
   const win = new BrowserWindow({
-    ...(target ? { ...target.bounds, frame: false, fullscreen: true } : { width: 960, height: 540 }),
+    x: bounds.x + Math.round((bounds.width - width) / 2),
+    y: bounds.y + Math.round((bounds.height - height) / 2),
+    width,
+    height,
+    fullscreen: true,
     title: "Big Screen Timer Display",
     backgroundColor: server.settings.values.backgroundColour,
     autoHideMenuBar: true,
@@ -47,13 +54,41 @@ function openDisplay() {
   win.setMenu(null);
   lockDown(win);
   displayWindow = win;
+  win.webContents.on("before-input-event", (event, input) => {
+    if (input.type !== "keyDown") return;
+    // On a projector, Esc does nothing, so a stray key cannot spoil the screen.
+    if (input.key === "Escape" && !secondDisplay()) win.setFullScreen(false);
+    if (input.key === "F11") win.setFullScreen(!win.isFullScreen());
+  });
+  const note = () => {
+    if (displayWindow === win) server.displayFull = win.isFullScreen();
+  };
+  win.on("enter-full-screen", note);
+  win.on("leave-full-screen", note);
   win.on("closed", () => {
     if (displayWindow !== win) return;
     displayWindow = null;
     server.displayOpen = false;
   });
+  win.once("ready-to-show", () => {
+    note();
+    keepControlOnTop();
+  });
   server.displayOpen = true;
   win.loadURL(`${server.localUrl}/display.html`);
+}
+
+// With one screen, the full-screen timer would otherwise hide the controls.
+function keepControlOnTop() {
+  if (!controlWindow || secondDisplay()) return;
+  controlWindow.moveTop();
+  controlWindow.focus();
+}
+
+function setFullScreen(on) {
+  if (!displayWindow) return openDisplay();
+  displayWindow.setFullScreen(on);
+  if (on) keepControlOnTop();
 }
 
 function openControl() {
@@ -92,15 +127,24 @@ async function smokeTest() {
   await wait(4000);
   await controlWindow.webContents.executeJavaScript(`document.getElementById("start").click()`);
   await wait(2500);
+  const wasFull = displayWindow.isFullScreen();
+  const press = () => controlWindow.webContents.executeJavaScript(`document.getElementById("fullScreen").click()`);
+  await press();
+  await wait(1500);
+  const leftFull = !displayWindow.isFullScreen();
+  await press();
+  await wait(1500);
+  const backFull = displayWindow.isFullScreen();
   const shown = await read(displayWindow, "time");
   const status = await read(controlWindow, "status");
-  console.log(`SMOKE display=${shown} status=${status}`);
-  return /^04:5\d$/.test(shown) && status === "Running";
+  console.log(`SMOKE display=${shown} status=${status} full=${wasFull} left=${leftFull} back=${backFull}`);
+  return wasFull && leftFull && backFull && /^04:5\d$/.test(shown) && status === "Running";
 }
 
 async function run() {
   server = new TimerServer(new Settings(app.getPath("userData")));
   server.on("open_display", openDisplay);
+  server.on("full_screen", setFullScreen);
   server.on("exit_app", () => {
     quitting = true;
     app.quit();

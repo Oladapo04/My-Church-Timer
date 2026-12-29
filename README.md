@@ -4,9 +4,10 @@ A countdown timer and clock for churches and events. The time fills a second scr
 
 ## Using it
 
-1. Connect the projector or second screen, then open the app. The big screen opens on it by itself. With only one screen, it opens in a normal window.
+1. Connect the projector or second screen, then open the app. The big screen fills it by itself. In Windows, press Windows key + P and choose **Extend**, so the controls stay on your own screen.
 2. In the control window, set the minutes and press **Start**.
-3. Closing the control window closes the app.
+3. **Full screen** and **Leave full screen** in the control window change the big screen. With only one screen, Esc on the big screen also leaves full screen. F11 switches it either way.
+4. Closing the control window closes the app.
 
 What it can do:
 
