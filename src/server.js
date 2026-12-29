@@ -85,6 +85,7 @@ class TimerServer extends EventEmitter {
     this.showClock = false;
     this.message = "";
     this.displayOpen = true;
+    this.displayFull = true;
     this.logoFile = path.join(settings.dir, "logo.bin");
     this.logoVersion = fs.existsSync(this.logoFile) ? Date.now() : 0;
     this.wrongPins = new Map();
@@ -297,6 +298,9 @@ class TimerServer extends EventEmitter {
       case "open_display":
         this.emit("open_display");
         return;
+      case "full_screen":
+        this.emit("full_screen", data.on === true);
+        return;
       case "exit_app":
         this.emit("exit_app");
     }
@@ -373,6 +377,7 @@ class TimerServer extends EventEmitter {
     if (role === "local") {
       state.timezone = v.timezone;
       state.displayOpen = this.displayOpen;
+      state.displayFull = this.displayFull;
       state.phone = { ...this.phone, pin: v.pin, connected: this.count("phone") };
     }
     return state;
