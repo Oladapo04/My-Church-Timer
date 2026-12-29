@@ -31,8 +31,66 @@ jobs:
           if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "The app did not finish its check" }
           if ($p.ExitCode -ne 0) { throw "The app failed its check ($($p.ExitCode))" }
           "Start-up check passed"
+      - name: Install version 1, then this version over it
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          function Entries {
+            Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*,
+              HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*,
+              HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\* -ErrorAction SilentlyContinue |
+              Where-Object { $_.DisplayName -like "Big Screen Timer*" }
+          }
+          function Install($file) {
+            $p = Start-Process $file "/S" -PassThru
+            if (-not $p.WaitForExit(180000)) { $p.Kill(); throw "$file did not finish" }
+            if ($p.ExitCode -ne 0) { throw "$file failed ($($p.ExitCode))" }
+          }
+          gh release download Big_Screen_Timer_v1.0 --repo $env:GITHUB_REPOSITORY --pattern "*.exe" --dir v1
+          Install (Get-Item v1/*.exe).FullName
+          $before = @(Entries)
+          $before | Format-List DisplayName, DisplayVersion, UninstallString
+          if ($before.Count -ne 1 -or $before[0].DisplayVersion -ne "1.0.0") { throw "Version 1 did not install as expected" }
+          Install (Get-Item dist/*Setup*.exe).FullName
+          $after = @(Entries)
+          $after | Format-List DisplayName, DisplayVersion, UninstallString
+          $want = (Get-Content package.json | ConvertFrom-Json).version
+          if ($after.Count -ne 1 -or $after[0].DisplayVersion -ne $want) { throw "Version 1 was not replaced" }
+          $exe = Join-Path (Split-Path ($after[0].UninstallString -replace '^"([^"]+)".*', '$1')) "Big Screen Timer.exe"
+          $p = Start-Process $exe "--smoke-test" -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "The installed app did not finish its check" }
+          if ($p.ExitCode -ne 0) { throw "The installed app failed its check ($($p.ExitCode))" }
+          "Upgrade check passed"
       - uses: actions/upload-artifact@v7
         with:
           name: Big-Screen-Timer-installer
-          path: dist/*.exe
+          path: |
+            dist/*.exe
+            dist/*.zip
           if-no-files-found: error
+  # When main has a version that is not on the Releases page yet, publish it once everything above has passed.
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: Big-Screen-Timer-installer
+          path: dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(jq -r .version package.json)"
+          gh release list --limit 100 --json tagName --jq '.[].tagName' > published.txt
+          if grep -qxF "$tag" published.txt; then
+            echo "$tag is already published"
+            exit 0
+          fi
+          grep -qF "${tag#v}" RELEASE_NOTES.md || { echo "RELEASE_NOTES.md does not mention ${tag#v}"; exit 1; }
+          gh release create "$tag" dist/* --target "$GITHUB_SHA" --title "Big Screen Timer $tag" --notes-file RELEASE_NOTES.md

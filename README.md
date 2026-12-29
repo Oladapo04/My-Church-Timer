@@ -43,3 +43,5 @@ npm run dist       # build the Windows installer and zip into dist/
 - `src/public/`: the control and display pages
 
 Every pull request is tested and built on Windows by GitHub Actions. The installer is attached to that run.
+
+To publish a new version, change the version in `package.json`, rewrite `RELEASE_NOTES.md`, and merge to `main`. GitHub tests it, builds it and puts it on the Releases page.

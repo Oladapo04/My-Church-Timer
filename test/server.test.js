@@ -12,7 +12,6 @@ const { Settings } = require("../src/settings");
 const { TimerServer, networkAddresses } = require("../src/server");
 
 const PNG = Buffer.from("89504e470d0a1a0a0000", "hex");
-const wait = ms => new Promise(r => setTimeout(r, ms));
 
 async function setup(t, dir = fs.mkdtempSync(path.join(os.tmpdir(), "timer-test-"))) {
   const server = new TimerServer(new Settings(dir), { networkPort: 0 });
@@ -30,8 +29,15 @@ async function client(url, auth) {
     else c.state = data;
   });
   await once(ws, "open");
-  c.login = async a => { ws.send(JSON.stringify({ type: "auth", ...a })); await wait(60); return c.auth; };
-  c.cmd = async data => { ws.send(JSON.stringify({ type: "cmd", ...data })); await wait(60); };
+  // Messages are handled in order, so once the ping is answered, so is everything before it.
+  const send = async data => {
+    ws.send(JSON.stringify(data));
+    ws.ping();
+    await once(ws, "pong");
+  };
+  c.closed = once(ws, "close");
+  c.login = async a => { await send({ type: "auth", ...a }); return c.auth; };
+  c.cmd = data => send({ type: "cmd", ...data });
   if (auth) await c.login(auth);
   return c;
 }
@@ -104,11 +110,13 @@ test("changing the PIN or switching off disconnects phones", async t => {
   const local = await client(server.localUrl, { key: server.key });
   const a = await client(phoneUrl(server), { pin: old });
   await local.cmd({ cmd: "new_pin" });
-  assert.equal(a.ws.readyState, WebSocket.CLOSED);
+  await a.closed;
+  await server.switching;
   assert.notEqual(server.settings.values.pin, old);
   const b = await client(phoneUrl(server), { pin: server.settings.values.pin });
   await local.cmd({ cmd: "phone", on: false });
-  assert.equal(b.ws.readyState, WebSocket.CLOSED);
+  await b.closed;
+  await server.switching;
   assert.equal(server.network, null);
   assert.equal(local.ws.readyState, WebSocket.OPEN);
 });
