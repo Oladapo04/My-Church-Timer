@@ -10,6 +10,14 @@ function fit() {
   const rect = time.getBoundingClientRect();
   const scale = Math.min((box.width * 0.92) / rect.width, (box.height * 0.92) / rect.height);
   time.style.fontSize = `${Math.floor(100 * scale)}px`;
+
+  // A long name above the time shrinks to stay on the screen.
+  const top = $("top");
+  top.style.fontSize = "";
+  const text = document.createRange();
+  text.selectNodeContents(top);
+  const wide = text.getBoundingClientRect().width / (innerWidth * 0.92);
+  if (wide > 1) top.style.fontSize = `${parseFloat(getComputedStyle(top).fontSize) / wide}px`;
 }
 
 function render(state) {
@@ -17,7 +25,7 @@ function render(state) {
   time.textContent = v.text;
   time.className = v.tone;
   $("top").textContent = v.top;
-  $("top").className = v.tone;
+  $("top").className = state.remainingMs < 0 ? v.tone : "";
   $("message").textContent = v.message;
   $("message").className = v.message.length > 30 ? "long" : "";
 
@@ -30,7 +38,7 @@ function render(state) {
   const src = `/logo?v=${state.look.logo}`;
   if (state.look.logo && logo.getAttribute("src") !== src) logo.src = src;
 
-  const now = v.text.replace(/\d/g, "0");
+  const now = `${v.text.replace(/\d/g, "0")}|${v.top}`;
   if (now !== shape) {
     shape = now;
     fit();

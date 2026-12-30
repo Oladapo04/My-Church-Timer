@@ -1,7 +1,7 @@
 {
   "name": "big-screen-timer",
   "productName": "Big Screen Timer",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "A multi-display timer app for churches and events",
   "main": "src/main.js",
   "author": "Oladapo04",

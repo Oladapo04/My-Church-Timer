@@ -123,6 +123,62 @@ test("changing the PIN or switching off disconnects phones", async t => {
   assert.equal(local.ws.readyState, WebSocket.OPEN);
 });
 
+const SHEET = [
+  { id: "a", name: "Welcome", durationMs: 300000 },
+  { id: "b", name: "Worship", durationMs: 1200000 },
+  { id: "c", name: "Sermon", durationMs: 1800000 }
+];
+
+test("the run sheet moves on one item at a time, from the computer or a phone", async t => {
+  const { server, dir } = await setup(t);
+  await server.setPhoneControl(true);
+  const local = await client(server.localUrl, { key: server.key });
+  const phone = await client(phoneUrl(server), { pin: server.settings.values.pin });
+  await phone.cmd({ cmd: "setting", key: "runSheet", value: SHEET });
+  assert.deepEqual(server.settings.values.runSheet, []);
+  await local.cmd({ cmd: "setting", key: "runSheet", value: SHEET });
+  assert.deepEqual(new Settings(dir).values.runSheet, SHEET);
+
+  await local.cmd({ cmd: "message", text: "Wrap up" });
+  await local.cmd({ cmd: "run_next", from: null });
+  assert.deepEqual([local.state.itemName, local.state.running, local.state.durationMs, local.state.message], ["Welcome", true, 300000, ""]);
+  // Both press Next for the same item: it moves on once.
+  await local.cmd({ cmd: "run_next", from: "a" });
+  await phone.cmd({ cmd: "run_next", from: "a" });
+  assert.equal(phone.state.itemName, "Worship");
+  await phone.cmd({ cmd: "run_item", id: "c" });
+  await phone.cmd({ cmd: "run_next", from: "c" });
+  assert.equal(phone.state.itemName, "Sermon");
+  await local.cmd({ cmd: "run_stop" });
+  assert.deepEqual([local.state.itemId, local.state.durationMs, local.state.running], [null, 300000, false]);
+});
+
+test("changing the run sheet does not disturb the item that is on", async t => {
+  const { server } = await setup(t);
+  const c = await client(server.localUrl, { key: server.key });
+  await c.cmd({ cmd: "setting", key: "runSheet", value: SHEET });
+  await c.cmd({ cmd: "run_item", id: "b" });
+  await c.cmd({ cmd: "setting", key: "runSheet", value: [SHEET[1], SHEET[2], SHEET[0]] });
+  assert.equal(c.state.itemName, "Worship");
+  await c.cmd({ cmd: "setting", key: "runSheet", value: [SHEET[0]] });
+  assert.deepEqual([c.state.itemId, c.state.running, c.state.durationMs], [null, true, 1200000]);
+  for (const bad of [null, "x", [{}], [SHEET[0], SHEET[0]], [{ ...SHEET[0], name: "" }], [{ ...SHEET[0], durationMs: 0 }], [null]]) {
+    await c.cmd({ cmd: "setting", key: "runSheet", value: bad });
+  }
+  assert.deepEqual(server.settings.values.runSheet, [SHEET[0]]);
+  await c.cmd({ cmd: "run_item", id: "a" });
+  await c.cmd({ cmd: "set", durationMs: 60000 });
+  assert.equal(c.state.itemId, null);
+});
+
+test("a full run sheet fits in one message", async t => {
+  const { server } = await setup(t);
+  const c = await client(server.localUrl, { key: server.key });
+  const value = Array.from({ length: 30 }, (_, i) => ({ id: `item${i}`, name: "ọ".repeat(40), durationMs: 86400000 }));
+  await c.cmd({ cmd: "setting", key: "runSheet", value });
+  assert.equal(c.state.runSheet.length, 30);
+});
+
 test("other websites and made-up host names are refused", async t => {
   const { server } = await setup(t);
   const ws = new WebSocket(server.localUrl.replace("http", "ws"), { origin: "http://evil.example" });
