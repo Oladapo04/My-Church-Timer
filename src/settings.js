@@ -19,6 +19,15 @@ const isZone = v => {
     return false;
   }
 };
+// The run sheet: what happens in the service, in order.
+const isRunSheet = v =>
+  Array.isArray(v) && v.length <= 30 &&
+  v.every(item =>
+    item !== null && typeof item === "object" && Object.keys(item).length === 3 &&
+    typeof item.id === "string" && /^[a-z0-9]{1,16}$/.test(item.id) &&
+    typeof item.name === "string" && item.name.trim() !== "" && item.name.length <= 40 &&
+    Number.isInteger(item.durationMs) && item.durationMs >= 1000 && item.durationMs <= MAX_MS) &&
+  new Set(v.map(item => item.id)).size === v.length;
 const CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"];
 
 const FIELDS = {
@@ -33,6 +42,7 @@ const FIELDS = {
   amberColour: ["#ffb000", isColour],
   redColour: ["#ff0000", isColour],
   logoCorner: ["top-right", v => CORNERS.includes(v)],
+  runSheet: [[], isRunSheet],
   phoneControl: [false, v => typeof v === "boolean"],
   pin: [null, v => typeof v === "string" && /^\d{6}$/.test(v)]
 };

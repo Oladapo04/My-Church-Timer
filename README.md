@@ -12,6 +12,7 @@ A countdown timer and clock for churches and events. The time fills a second scr
 What it can do:
 
 - **Overtime.** After zero it counts up in red. Untick "Keep counting up after zero" to stop at TIME UP! instead.
+- **Run sheet.** List the parts of the service with their times, then press **Next** to move from one to the next. The name shows above the time. It never moves on by itself: if a part runs over, it counts up until you press Next. You make the list on the computer, and phones can run it.
 - **Messages.** Show words such as "Wrap up" under the time. Everyone who can see the screen sees them.
 - **Count down to a time of day**, such as 10:00, with your own words above it. It ends at 00:00. Pressing Start then begins the normal timer.
 - **Your logo and colours.** Choose a PNG, JPG, GIF or WebP picture of up to 25 MB.
@@ -21,7 +22,7 @@ Settings are remembered between runs, and the screen is kept awake while the app
 
 ### About phone control
 
-- A phone can run the timer, clock, warnings and messages. It cannot close the app or change the logo, colours or PIN.
+- A phone can run the timer, run sheet, clock, warnings and messages. It cannot close the app or change the run sheet list, logo, colours or PIN.
 - Five wrong PINs lock that device out for a minute. **Change PIN** disconnects every phone.
 - The connection is not encrypted, and anyone on the same network can open the page that shows the time. Use your own Wi-Fi rather than a public one.
 

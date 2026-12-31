@@ -24,6 +24,11 @@
   <section class="card live">
     <div class="head"><h2>On the big screen</h2><span id="status"></span><button id="fullScreen" class="local" hidden>Full screen</button></div>
     <div id="preview"><div id="previewTop"></div><div id="previewTime"></div><div id="previewMessage"></div></div>
+    <div id="runBar" hidden>
+      <div id="runNow"></div>
+      <button id="runNext" class="primary"></button>
+      <button id="runStop">Stop run sheet</button>
+    </div>
     <div class="buttons main">
       <button id="start" class="primary">Start</button>
       <button id="reset">Reset</button>
@@ -35,6 +40,17 @@
       <button data-adjust="10">+10 sec</button>
       <button data-adjust="60">+1 min</button>
     </div>
+  </section>
+
+  <section id="runCard" class="card wideCard">
+    <div class="head"><h2>Run sheet</h2><span id="runTotal" class="hint"></span></div>
+    <p id="runEmpty" class="hint">List what happens in the service, such as Welcome, Worship, Sermon and Offering. Then move from one to the next with one button.</p>
+    <ol id="runList"></ol>
+    <form id="runForm" class="fields local">
+      <div class="wide"><label for="runName">Item</label><input id="runName" maxlength="40" required></div>
+      <div><label for="runMins">Minutes</label><input id="runMins" type="number" min="0.5" max="1440" step="0.5" value="5" required></div>
+      <button>Add to run sheet</button>
+    </form>
   </section>
 
   <section class="card">

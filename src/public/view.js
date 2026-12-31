@@ -14,6 +14,7 @@
   function view(state) {
     const out = { text: "", tone: "", top: "", message: state.message || "", status: "" };
     const ms = state.remainingMs;
+    const item = state.itemName || "";
 
     if (state.showClock) {
       out.text = state.clock;
@@ -23,13 +24,15 @@
     } else if (ms < 0) {
       out.text = "+" + clockText(Math.floor(-ms / 1000));
       out.tone = "red";
-      out.top = "Over time";
+      out.top = item ? `${item}: over time` : "Over time";
     } else if (state.finished) {
       out.text = "TIME UP!";
+      out.top = item;
       out.tone = "red";
     } else {
       const left = Math.ceil(ms / 1000);
       out.text = clockText(left);
+      out.top = item;
       if (left > 0 && left <= state.redAt) out.tone = "red";
       else if (left > 0 && left <= state.amberAt) out.tone = "amber";
     }

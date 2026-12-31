@@ -44,7 +44,7 @@ const NETWORK_PORT = 3000;
 const PHONE_SETTINGS = ["amberAt", "redAt", "overtime"];
 const LOCAL_SETTINGS = [
   ...PHONE_SETTINGS, "timezone", "caption", "textColour", "backgroundColour",
-  "amberColour", "redColour", "logoCorner"
+  "amberColour", "redColour", "logoCorner", "runSheet"
 ];
 
 const same = (a, b) => {
@@ -84,6 +84,7 @@ class TimerServer extends EventEmitter {
     this.timer.overtime = settings.values.overtime;
     this.showClock = false;
     this.message = "";
+    this.itemId = null; // the run sheet item now on, if any
     this.displayOpen = true;
     this.displayFull = true;
     this.logoFile = path.join(settings.dir, "logo.bin");
@@ -92,7 +93,7 @@ class TimerServer extends EventEmitter {
     this.phone = { on: false, urls: [], qr: "", error: "" };
     this.network = null;
     this.switching = Promise.resolve();
-    this.wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
+    this.wss = new WebSocketServer({ noServer: true, maxPayload: 16384 });
     this.wss.on("connection", ws => this.connected(ws));
   }
 
@@ -253,13 +254,28 @@ class TimerServer extends EventEmitter {
         if (!Number.isFinite(data.durationMs) || data.durationMs < 0) return;
         timer.set(data.durationMs);
         settings.set("durationMs", timer.durationMs);
+        this.itemId = null;
         this.showClock = false;
         return;
       case "until":
         if (typeof data.time !== "string" || !timer.until(data.time, settings.values.timezone)) return;
         if (typeof data.caption === "string") settings.set("caption", data.caption.trim().slice(0, 60));
+        if (this.itemId) timer.durationMs = settings.values.durationMs;
+        this.itemId = null;
         this.showClock = false;
         return;
+      case "run_item":
+        return this.runItem(settings.values.runSheet.find(item => item.id === data.id));
+      case "run_next": {
+        // "from" is what the sender saw. If someone else has just moved on, do not skip an item.
+        if ((data.from ?? null) !== this.itemId) return;
+        const sheet = settings.values.runSheet;
+        return this.runItem(sheet[sheet.findIndex(item => item.id === this.itemId) + 1]);
+      }
+      case "run_stop":
+        if (!this.itemId) return;
+        this.itemId = null;
+        return timer.set(settings.values.durationMs);
       case "start":
         return timer.start();
       case "pause":
@@ -278,6 +294,8 @@ class TimerServer extends EventEmitter {
       case "setting":
         if (!(isLocal ? LOCAL_SETTINGS : PHONE_SETTINGS).includes(data.key)) return;
         settings.set(data.key, data.value);
+        // If the item now on was removed, its time carries on as an ordinary timer.
+        if (!this.item()) this.itemId = null;
         timer.overtime = settings.values.overtime;
         return;
     }
@@ -304,6 +322,19 @@ class TimerServer extends EventEmitter {
       case "exit_app":
         this.emit("exit_app");
     }
+  }
+
+  item() {
+    return this.settings.values.runSheet.find(item => item.id === this.itemId);
+  }
+
+  runItem(item) {
+    if (!item) return;
+    this.itemId = item.id;
+    this.timer.set(item.durationMs);
+    this.timer.start();
+    this.showClock = false;
+    this.message = ""; // "Wrap up" was for the last speaker, not this one
   }
 
   dropPhones() {
@@ -361,6 +392,7 @@ class TimerServer extends EventEmitter {
       showClock: this.showClock,
       clock: "",
       message: this.message,
+      itemName: this.item()?.name || "",
       amberAt: v.amberAt,
       redAt: v.redAt,
       overtime: v.overtime,
@@ -373,6 +405,10 @@ class TimerServer extends EventEmitter {
     if (this.showClock) {
       const { h, m, s } = wallParts(Date.now(), v.timezone);
       state.clock = [h, m, s].map(n => String(n).padStart(2, "0")).join(":");
+    }
+    if (role !== "viewer") {
+      state.runSheet = v.runSheet;
+      state.itemId = this.itemId;
     }
     if (role === "local") {
       state.timezone = v.timezone;

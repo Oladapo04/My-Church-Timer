@@ -93,6 +93,7 @@ function render(next) {
   }
 
   const local = state.role === "local";
+  renderRunSheet(local);
   for (const el of document.querySelectorAll(".local")) el.hidden = !local;
   if (!local) return;
 
@@ -119,6 +120,106 @@ function render(next) {
   }
 }
 
+let rows = "";
+const minutes = ms => Math.round(ms / 6000) / 10;
+const minutesText = ms => `${minutes(ms)} min`;
+
+function lengthText(ms) {
+  const total = Math.round(ms / 60000);
+  const h = Math.floor(total / 60);
+  return h ? `${h} h ${total % 60} min` : `${total} min`;
+}
+
+function make(tag, props) {
+  return Object.assign(document.createElement(tag), props);
+}
+
+function saveSheet(change) {
+  const sheet = state.runSheet.map(item => ({ ...item }));
+  change(sheet);
+  setting("runSheet", sheet);
+}
+
+function move(id, by) {
+  saveSheet(sheet => {
+    const from = sheet.findIndex(item => item.id === id);
+    const to = from + by;
+    if (to >= 0 && to < sheet.length) sheet.splice(to, 0, ...sheet.splice(from, 1));
+  });
+}
+
+function runRow(item, local) {
+  const li = make("li", {});
+  li.dataset.id = item.id;
+  const edit = change => saveSheet(sheet => change(sheet.find(other => other.id === item.id)));
+  if (local) {
+    const name = make("input", { className: "name", id: `n-${item.id}`, maxLength: 40, value: item.name });
+    name.setAttribute("aria-label", "Item name");
+    name.onchange = () => {
+      const text = name.value.trim();
+      if (text) edit(target => { target.name = text; });
+      else name.value = item.name;
+    };
+    const mins = make("input", { className: "mins", id: `m-${item.id}`, type: "number", min: 0.5, max: 1440, step: 0.5, value: minutes(item.durationMs) });
+    mins.setAttribute("aria-label", "Minutes");
+    mins.onchange = () => {
+      const value = Number(mins.value);
+      if (value >= 0.5 && value <= 1440) edit(target => { target.durationMs = Math.round(value * 60000); });
+    };
+    li.append(name, mins);
+  } else {
+    li.append(make("span", { className: "name", textContent: item.name }), make("span", { className: "mins", textContent: minutesText(item.durationMs) }));
+  }
+  const button = (text, label, action) => {
+    const b = make("button", { type: "button", textContent: text, onclick: action });
+    if (label) {
+      b.className = "icon";
+      b.setAttribute("aria-label", label);
+      b.title = label;
+    }
+    li.append(b);
+  };
+  button("Start", "", () => send({ cmd: "run_item", id: item.id }));
+  if (local) {
+    button("↑", "Move up", () => move(item.id, -1));
+    button("↓", "Move down", () => move(item.id, 1));
+    button("✕", "Remove", () => saveSheet(sheet => sheet.splice(sheet.findIndex(other => other.id === item.id), 1)));
+  }
+  return li;
+}
+
+function renderRunSheet(local) {
+  const sheet = state.runSheet;
+  // Rebuild the rows only when items come, go or move, so typing is never interrupted.
+  const shape = JSON.stringify([local, local ? sheet.map(item => item.id) : sheet]);
+  if (shape !== rows) {
+    rows = shape;
+    $("runList").replaceChildren(...sheet.map(item => runRow(item, local)));
+  }
+  for (const li of $("runList").children) li.classList.toggle("now", li.dataset.id === state.itemId);
+  if (local) {
+    for (const item of sheet) {
+      fill(`n-${item.id}`, item.name);
+      fill(`m-${item.id}`, minutes(item.durationMs));
+    }
+  }
+  $("runCard").hidden = !local && !sheet.length;
+  $("runEmpty").hidden = sheet.length > 0;
+  $("runTotal").textContent = sheet.length ? `Total ${lengthText(sheet.reduce((sum, item) => sum + item.durationMs, 0))}` : "";
+
+  const at = sheet.findIndex(item => item.id === state.itemId);
+  const next = sheet[at + 1];
+  $("runBar").hidden = !sheet.length;
+  $("runNow").textContent = at >= 0 ? `Now: ${sheet[at].name} (${at + 1} of ${sheet.length})` : "";
+  $("runNow").hidden = at < 0;
+  $("runNext").textContent = !next ? "Last item" : at < 0 ? `Start run sheet: ${next.name}` : `Next: ${next.name}`;
+  $("runNext").disabled = !next || Date.now() < nextAllowedAt;
+  $("runStop").hidden = at < 0;
+}
+
+// A double click must not skip an item.
+let nextAllowedAt = 0;
+
 const on = (id, type, action) => $(id).addEventListener(type, event => {
   if (type === "submit") event.preventDefault();
   action(event);
@@ -131,6 +232,21 @@ on("pinForm", "submit", () => {
 });
 on("start", "click", () => state && send({ cmd: state.running ? "pause" : "start" }));
 on("reset", "click", () => send({ cmd: "reset" }));
+on("runNext", "click", () => {
+  if (!state || Date.now() < nextAllowedAt) return;
+  nextAllowedAt = Date.now() + 1000;
+  $("runNext").disabled = true;
+  send({ cmd: "run_next", from: state.itemId });
+});
+on("runStop", "click", () => send({ cmd: "run_stop" }));
+on("runForm", "submit", () => {
+  const name = $("runName").value.trim();
+  if (!name || state.runSheet.length >= 30) return;
+  const id = Math.random().toString(36).slice(2, 12) || "a";
+  saveSheet(sheet => sheet.push({ id, name, durationMs: Math.round(Number($("runMins").value) * 60000) }));
+  $("runName").value = "";
+  $("runName").focus();
+});
 on("clock", "click", () => state && send({ cmd: "clock", on: !state.showClock }));
 for (const b of document.querySelectorAll("[data-adjust]")) {
   b.addEventListener("click", () => send({ cmd: "adjust", deltaMs: Number(b.dataset.adjust) * 1000 }));

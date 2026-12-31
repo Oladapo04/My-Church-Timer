@@ -1,17 +1,13 @@
-Version 2.0.1 makes the big screen open full screen every time again, as it did in version 1.
+Version 2.1.0 adds a run sheet for the whole service.
 
-**Fixed**
-- The timer now fills the screen even when Windows reports only one, such as when a projector is set to Duplicate.
-
-**New**
-- A **Full screen** button in the control window. With only one screen, Esc on the timer also returns it to a window.
-
-**Tip:** press Windows key + P and choose **Extend** to keep the controls on your own screen and the timer on the projector.
+**New: run sheet**
+- List the parts of your service with their times, such as Welcome 5, Worship 20, Sermon 30.
+- Press **Next** to move to the next part. Its name shows above the time on the big screen.
+- If a part runs over, it counts up in red until you press Next. It never moves on by itself.
+- Phones can run the list too. You make and change it on the computer, and it is remembered for next time.
 
 **Install**
-- **Most people:** download `Big.Screen.Timer.Setup.2.0.1.exe` and run it. It replaces older versions and keeps your version 2 settings.
+- **Most people:** download `Big.Screen.Timer.Setup.2.1.0.exe` and run it. It replaces older versions and keeps your version 2 settings.
 - **Without installing:** download the `.zip`, unzip it and open "Big Screen Timer".
 
 Windows may show a warning because the app is not signed. Needs 64-bit Windows 10 or later.
-
-New in version 2: phone control, overtime, messages to the speaker, your own logo and colours, and counting down to a time of day. See the [version 2.0.0 notes](https://github.com/Oladapo04/My-Church-Timer/releases/tag/v2.0.0).
