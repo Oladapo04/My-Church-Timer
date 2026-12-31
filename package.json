@@ -1,7 +1,7 @@
 {
   "name": "big-screen-timer",
   "productName": "Big Screen Timer",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "A multi-display timer app for churches and events",
   "main": "src/main.js",
   "author": "Oladapo04",
@@ -25,7 +25,7 @@
         "nsis",
         "zip"
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "guid": "ae2a9554-b31d-5434-bcb7-a901b9d6da96",
