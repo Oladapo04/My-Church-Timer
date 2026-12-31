@@ -12,7 +12,7 @@
   }
 
   function view(state) {
-    const out = { text: "", tone: "", top: "", message: state.message || "", status: "" };
+    const out = { text: "", tone: "", top: "", message: state.message || "", status: "", bar: null };
     const ms = state.remainingMs;
     const item = state.itemName || "";
 
@@ -36,6 +36,9 @@
       if (left > 0 && left <= state.redAt) out.tone = "red";
       else if (left > 0 && left <= state.amberAt) out.tone = "amber";
     }
+
+    // The share of the time that is left, from 1 to 0. The clock has no bar.
+    if (!state.showClock && state.totalMs > 0) out.bar = Math.min(1, Math.max(0, ms / state.totalMs));
 
     if (state.running) out.status = !state.showClock && ms < 0 ? "Over time" : "Running";
     else if (state.finished) out.status = "Finished";

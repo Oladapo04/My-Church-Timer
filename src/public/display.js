@@ -24,6 +24,9 @@ function render(state) {
   const v = window.timerView.view(state);
   time.textContent = v.text;
   time.className = v.tone;
+  $("bar").hidden = v.bar === null;
+  $("barFill").style.width = `${(v.bar || 0) * 100}%`;
+  $("barFill").className = v.tone;
   $("top").textContent = v.top;
   $("top").className = state.remainingMs < 0 ? v.tone : "";
   $("message").textContent = v.message;

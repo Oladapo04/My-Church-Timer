@@ -92,6 +92,28 @@ test("next time of day handles tomorrow, zones and clock changes", () => {
   assert.equal(nextTimeOfDay("25:00", "UTC", at), null);
 });
 
+test("the bar empties with the time and never runs past either end", () => {
+  const { timer, pass } = make(100000);
+  assert.equal(show(timer).bar, 1);
+  timer.start();
+  pass(75000);
+  assert.equal(show(timer).bar, 0.25);
+  timer.adjust(60000); // 85 s left of 160 s
+  assert.equal(show(timer).bar.toFixed(3), (85 / 160).toFixed(3));
+  pass(100000);
+  assert.equal(show(timer).bar, 0);
+  timer.reset();
+  timer.adjust(60000);
+  assert.equal(show(timer).bar, 1);
+  assert.equal(show(timer, { showClock: true, clock: "10:00:00" }).bar, null);
+  timer.set(0);
+  assert.equal(show(timer).bar, null);
+  timer.until("09:30", "UTC");
+  const left = timer.remainingMs;
+  pass(left / 2);
+  assert.equal(show(timer).bar.toFixed(3), "0.500");
+});
+
 test("long times show hours", () => {
   const { timer } = make(2 * 3600000);
   assert.equal(show(timer).text, "2:00:00");
