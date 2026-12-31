@@ -68,11 +68,15 @@ function render(next) {
   $("status").textContent = v.status;
   $("previewTime").textContent = v.text;
   $("previewTop").textContent = v.top;
+  $("previewBar").hidden = v.bar === null;
+  $("previewFill").style.width = `${(v.bar || 0) * 100}%`;
   $("previewMessage").textContent = v.message;
   const { look } = state;
   $("preview").style.background = look.background;
   $("preview").style.color = look.text;
   $("previewTime").style.color = $("previewTop").style.color = v.tone ? look[v.tone] : "";
+
+  $("previewFill").style.background = v.tone ? look[v.tone] : "";
 
   $("start").textContent = state.running ? "Pause" : "Start";
   $("start").disabled = !state.running && state.finished && state.kind !== "until";

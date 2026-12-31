@@ -54,6 +54,7 @@ class Timer {
     this.kind = "duration";
     this.durationMs = Math.min(MAX_MS, Math.max(0, durationMs));
     this.heldMs = this.durationMs;
+    this.totalMs = this.durationMs; // what a full bar stands for
     this.running = false;
     this.finished = false;
     this.endAt = null;
@@ -70,6 +71,7 @@ class Timer {
     this.kind = "until";
     this.target = hhmm;
     this.endAt = at;
+    this.totalMs = at - this.wall();
     this.running = true;
     this.finished = false;
     return true;
@@ -99,6 +101,8 @@ class Timer {
     const before = this.remainingMs;
     // Taking time off stops at zero instead of building up a hidden debt.
     const after = Math.min(MAX_MS, Math.max(Math.min(before, 0), before + deltaMs));
+    // Added time makes the whole longer, so the bar still shows the share that is left.
+    this.totalMs = Math.max(after, this.totalMs + after - before);
     if (after > 0) this.finished = false;
     if (this.running) this.endAt = this.mono() + after;
     else this.heldMs = after;
@@ -120,7 +124,8 @@ class Timer {
       running: this.running,
       finished: this.finished,
       remainingMs: Math.round(this.remainingMs),
-      durationMs: this.durationMs
+      durationMs: this.durationMs,
+      totalMs: Math.round(this.totalMs)
     };
   }
 }

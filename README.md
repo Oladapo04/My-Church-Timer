@@ -11,6 +11,7 @@ A countdown timer and clock for churches and events. The time fills a second scr
 
 What it can do:
 
+- **Shrinking bar.** A bar under the time shortens as the time runs down, in the same colour as the time.
 - **Overtime.** After zero it counts up in red. Untick "Keep counting up after zero" to stop at TIME UP! instead.
 - **Run sheet.** List the parts of the service with their times, then press **Next** to move from one to the next. The name shows above the time. It never moves on by itself: if a part runs over, it counts up until you press Next. You make the list on the computer, and phones can run it.
 - **Messages.** Show words such as "Wrap up" under the time. Everyone who can see the screen sees them.
